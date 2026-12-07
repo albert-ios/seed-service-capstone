@@ -29,7 +29,7 @@ LATENCY = Histogram(
 
 DB_ERRORS = Counter("db_errors_total", "Ошибки подключения к базе")
 
-app = FastAPI(title="seed-service", version="1.2.0")
+app = FastAPI(title="seed-service", version="1.2.1")
 
 
 @app.middleware("http")
@@ -71,7 +71,11 @@ def liveness():
 @app.get("/ready")
 def readiness():
     try:
-        with psycopg.connect(settings.database_conninfo, connect_timeout=2) as conn:
+        with psycopg.connect(
+            settings.database_conninfo,
+            connect_timeout=2,
+            options="-c statement_timeout=2000",
+        ) as conn:
             conn.execute("SELECT 1")
     except psycopg.Error:
         DB_ERRORS.inc()
