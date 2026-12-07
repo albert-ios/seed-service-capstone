@@ -1,0 +1,34 @@
+name: Rollout and rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Previous release tag
+        required: true
+        default: v1.2.0
+      candidate:
+        description: New release tag
+        required: true
+        default: v1.2.1
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy both tags and roll back using one PostgreSQL volume
+        env:
+          REPOSITORY: ${{ github.repository }}
+          PREVIOUS: ${{ inputs.previous }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: bash scripts/rollback-demo.sh "ghcr.io/${REPOSITORY,,}" "$PREVIOUS" "$CANDIDATE"
